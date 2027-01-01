@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEBULA FX — Particle Lab</title>
+<style>
+:root{color-scheme:dark;--line:#252d43;--muted:#929db5;--text:#eef2ff;--accent:#9b8cff;--cyan:#68e5ef}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#28234c 0%,#0b1020 45%,#080a12 80%);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif;min-height:100vh}
+header{display:flex;justify-content:space-between;padding:22px clamp(18px,4vw,56px);border-bottom:1px solid #ffffff12}.brand{font-weight:800;letter-spacing:.19em;font-size:13px}.brand span{color:var(--accent)}.tag{color:var(--muted);font-size:10px;letter-spacing:.13em}
+main{width:min(1180px,94vw);margin:34px auto 56px}.intro{margin-bottom:20px}.eyebrow{color:var(--cyan);font-size:10px;letter-spacing:.22em;font-weight:700}.intro h1{font-size:clamp(30px,4vw,46px);line-height:1.05;margin:8px 0}.intro p{margin:0;color:var(--muted);max-width:580px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px}.stage{position:relative;min-height:520px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#070914;box-shadow:0 24px 90px #0008}.stage canvas{display:block;width:100%;height:100%;position:absolute;inset:0}.stage-label{position:absolute;top:17px;left:18px;font-size:10px;letter-spacing:.14em;color:#aeb7ce;pointer-events:none}.stage-foot{position:absolute;bottom:16px;left:18px;right:18px;display:flex;justify-content:space-between;color:#8792aa;font-size:10px;pointer-events:none}
+.panel{border:1px solid var(--line);border-radius:18px;background:linear-gradient(160deg,#141a2a,#0d1220);padding:18px}.panel h2{font-size:13px;letter-spacing:.1em;margin:0 0 18px}.control{margin:0 0 19px}.control-head{display:flex;justify-content:space-between;margin-bottom:8px;color:#c8d0e2;font-size:12px}.control output{color:var(--cyan);font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--accent)}input[type=color]{width:100%;height:34px;border:1px solid var(--line);border-radius:8px;background:transparent;padding:3px}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:22px}button{border:1px solid #343c58;background:#1b2340;color:var(--text);padding:11px 12px;border-radius:9px;font:600 12px inherit;cursor:pointer;transition:.18s}button:hover{border-color:var(--accent);transform:translateY(-1px)}button.primary{background:linear-gradient(110deg,#6554c9,#398da8);border:0}.hint{margin:18px 0 0;color:var(--muted);font-size:11px}.status{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;color:var(--muted);font-size:10px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.stage{min-height:440px}.panel{order:2}}
+</style></head>
+<body>
+<header><div class="brand">NEBULA<span> / </span>FX ENGINE</div><div class="tag">TECHNICAL ART PLAYGROUND · 0.1</div></header>
+<main><section class="intro"><div class="eyebrow">EXPERIMENT 001 — PARTICLE SYSTEM</div><h1>Particle Lab</h1><p>Shape motion. Tune the atmosphere. Make something unexpected. Adjust the parameters and watch the system respond in real time.</p></section>
+<div class="layout">
+<section class="stage"><canvas id="scene" aria-label="Animated particle simulation"></canvas><div class="stage-label">LIVE SIMULATION / 2D FIELD</div><div class="stage-foot"><span>CLICK THE FIELD TO EMIT</span><span id="counter">PARTICLES: 0</span></div></section>
+<aside class="panel"><h2>SIMULATION CONTROLS</h2>
+<div class="control"><div class="control-head"><label for="amount">Particle amount</label><output id="amountOut">180</output></div><input id="amount" type="range" min="40" max="500" value="180"></div>
+<div class="control"><div class="control-head"><label for="speed">Movement speed</label><output id="speedOut">1.0</output></div><input id="speed" type="range" min="1" max="30" value="10"></div>
+<div class="control"><div class="control-head"><label for="size">Particle size</label><output id="sizeOut">2.5</output></div><input id="size" type="range" min="5" max="60" value="25"></div>
+<div class="control"><div class="control-head"><label for="gravity">Gravity</label><output id="gravityOut">0.00</output></div><input id="gravity" type="range" min="-20" max="20" value="0"></div>
+<div class="control"><div class="control-head"><label for="hue">Energy color</label></div><input id="hue" type="color" value="#8b7cff"></div>
+<div class="buttons"><button class="primary" id="burst">✦ Burst</button><button id="reset">Reset</button><button id="pause">Pause</button><button id="vortex">Vortex: Off</button></div>
+<p class="hint">Click inside the simulation to create a local burst. Try changing gravity while particles move.</p><div class="status"><span id="state">SYSTEM ACTIVE</span><span>CANVAS / REALTIME</span></div></aside>
+</div></main>
+<script>
+const canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
+const settings={amount:180,speed:1,size:2.5,gravity:0,color:'#8b7cff',vortex:false,paused:false};let particles=[],w=0,h=0,last=0;
+function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);w=r.width;h=r.height;canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);ctx.setTransform(d,0,0,d,0,0)}
+function random(a,b){return a+Math.random()*(b-a)}
+function emit(x=w/2,y=h/2,count=settings.amount,spread=Math.PI*2,power=settings.speed){for(let i=0;i<count;i++){const a=random(0,spread),v=random(.25,1)*power;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:random(70,180),phase:random(0,8),size:random(.5,1.5)})}}
+function reset(){particles=[];emit(w/2,h/2,settings.amount)}
+function draw(t){requestAnimationFrame(draw);if(!w||!h)return;const dt=Math.min((t-last)/16.67||1,2);last=t;if(!settings.paused){ctx.fillStyle='rgba(5,8,18,.19)';ctx.fillRect(0,0,w,h);const cx=w/2,cy=h/2;for(let i=particles.length-1;i>=0;i--){const p=particles[i];if(settings.vortex){const dx=cx-p.x,dy=cy-p.y;p.vx+=(-dy*.0007+dx*.00008)*dt;p.vy+=(dx*.0007+dy*.00008)*dt}p.vy+=settings.gravity*.018*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.999;p.vy*=.999;p.life-=dt;if(p.life<=0||p.x<-30||p.x>w+30||p.y<-30||p.y>h+30){particles.splice(i,1);continue}const alpha=Math.min(1,p.life/32),radius=settings.size*p.size*(.65+alpha*.35);ctx.globalAlpha=alpha;ctx.shadowBlur=12;ctx.shadowColor=settings.color;ctx.fillStyle=settings.color;ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();ctx.globalAlpha=alpha*.28;ctx.strokeStyle='#c9faff';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*3,p.y-p.vy*3);ctx.stroke()}ctx.globalAlpha=1;ctx.shadowBlur=0;if(particles.length<settings.amount*.55&&Math.random()<.12)emit(random(w*.2,w*.8),random(h*.2,h*.8),2,Math.PI*2,.5)}$('counter').textContent='PARTICLES: '+particles.length}
+function sync(id,key,scale=1){$(id).addEventListener('input',e=>{settings[key]=Number(e.target.value)/scale;$(id+'Out').textContent=settings[key].toFixed(key==='speed'?1:2)})}
+sync('amount','amount');sync('speed','speed',10);sync('size','size',10);sync('gravity','gravity',10);$('hue').addEventListener('input',e=>settings.color=e.target.value);
+$('burst').onclick=()=>emit(w/2,h/2,settings.amount*2,Math.PI*2,settings.speed*1.7);$('reset').onclick=reset;
+$('pause').onclick=()=>{settings.paused=!settings.paused;$('pause').textContent=settings.paused?'Resume':'Pause';$('state').textContent=settings.paused?'SIMULATION PAUSED':'SYSTEM ACTIVE'};
+$('vortex').onclick=()=>{settings.vortex=!settings.vortex;$('vortex').textContent='Vortex: '+(settings.vortex?'On':'Off')};
+canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect();emit(e.clientX-r.left,e.clientY-r.top,Math.round(settings.amount*.65),Math.PI*2,settings.speed*1.5)});
+window.addEventListener('resize',resize);resize();reset();requestAnimationFrame(draw);
+</script></body></html>
